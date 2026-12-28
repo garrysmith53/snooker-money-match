@@ -1,0 +1,8 @@
+{
+  "name": "Snooker Money Match",
+  "short_name": "Snooker Match",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10251d",
+  "theme_color": "#123b2b"
+}

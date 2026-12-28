@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "matches": {
+      "$matchId": {
+        "inviteCode": {
+          ".read": false,
+          ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length >= 12"
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && auth.uid == $uid",
+            ".write": "auth != null && auth.uid == $uid && newData.isString() && newData.val() == root.child('matches').child($matchId).child('inviteCode').val()"
+          }
+        },
+        "matchData": {
+          ".read": "auth != null && root.child('matches').child($matchId).child('members').child(auth.uid).val() == root.child('matches').child($matchId).child('inviteCode').val()",
+          ".write": "auth != null && root.child('matches').child($matchId).child('members').child(auth.uid).val() == root.child('matches').child($matchId).child('inviteCode').val()"
+        }
+      }
+    }
+  }
+}
