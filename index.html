@@ -188,8 +188,8 @@ function render(){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function paymentDescription(label,cents,p1,p2){
- if(!cents)return label+": £0.00 (level)";
- return label+": "+(cents>0?p1:p2)+" receives "+money(cents);
+ if(!cents)return label+": £0.00 (no winner)";
+ return label+": Winner — "+(cents>0?p1:p2)+" ("+(cents>0?p1:p2)+" receives "+money(cents)+")";
 }
 async function deleteHistoryMatch(id){
  if(!confirm("Permanently delete this completed match from Match history? This cannot be undone."))return;
