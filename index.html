@@ -24,7 +24,12 @@ button{border:0;border-radius:10px;padding:12px 15px;font:600 15px system-ui;cur
 button.secondary{background:#285a43;color:var(--cream);border:1px solid #62866e}button.danger{background:#6e2630;color:white}button:disabled{opacity:.45;cursor:not-allowed}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.actions button{flex:1}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#0d3326;border-radius:12px;padding:12px;text-align:center}.stat strong{display:block;font-size:25px;color:var(--gold)}.stat span{font-size:12px;color:var(--muted)}
-.playerrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.frame{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid #ffffff20}.frame:last-child{border:0}.frame small{display:block;color:var(--muted);font-size:11px}.frame b{font-size:18px}
+.playerrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.frame{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid #ffffff20}.frame:last-child{border:0}
+.frame .frame-player{padding:9px;border-radius:10px;background:#0d3326;border:1px solid transparent;min-width:0}
+.frame .frame-player.frame-winner{background:#285a43;border:1px solid var(--gold);box-shadow:inset 0 0 0 1px #e2bd6733}
+.winner-tag{display:inline-block;margin-top:5px;padding:2px 7px;border-radius:99px;background:var(--gold);color:#18271d;font-size:10px;font-style:normal;font-weight:800;letter-spacing:.3px}
+.tie-tag{display:inline-block;margin-top:5px;padding:2px 7px;border-radius:99px;background:#53675d;color:#fff;font-size:10px;font-style:normal;font-weight:700}
+.frame small{display:block;color:var(--muted);font-size:11px}.frame b{font-size:18px}
 .note{color:var(--muted);font-size:13px;line-height:1.45}.hidden{display:none!important}.code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;background:#0b2b20;padding:10px;border-radius:8px;color:#fff}.history-item{border-top:1px solid #ffffff22;padding:10px 0}.history-item:first-child{border:0}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f4efdf;color:#132b20;padding:11px 16px;border-radius:10px;box-shadow:0 5px 20px #0008;z-index:5;max-width:90%;text-align:center}
 @media(max-width:480px){main{padding:16px 11px 35px}.panel{padding:14px}.frame{grid-template-columns:1fr 1fr}.frame button{grid-column:1/-1}.actions button{flex-basis:100%}}
@@ -85,7 +90,7 @@ button.secondary{background:#285a43;color:var(--cream);border:1px solid #62866e}
 <div class="grid">
 <div class="stat"><strong id="breakMoney">£0.00</strong><span>Best-break difference (10p per point)</span></div>
 <div class="stat"><strong id="frameMoney">£0.00</strong><span>Most frames (50p)</span></div>
-<div class="stat"><strong id="scoreMoney">£0.00</strong><span>Frame-score differences (1p per point)</span></div>
+<div class="stat"><strong id="scoreMoney">£0.00</strong><span id="scoreMoneyLabel">Net frame-score payment (1p per point)</span></div>
 <div class="stat"><strong id="totalMoney">£0.00</strong><span>Net amount</span></div>
 </div>
 <p id="settlement" style="text-align:center;font-weight:700;color:var(--gold);margin-bottom:0">No result yet.</p>
@@ -138,11 +143,12 @@ function calc(){
   : [Number(matchData?.bestBreaks?.[0])||0,Number(matchData?.bestBreaks?.[1])||0];
  const wins=[0,0];let scoreDiff=0;
  scores.forEach(s=>{if(s[0]>s[1])wins[0]++;else if(s[1]>s[0])wins[1]++;scoreDiff+=Math.abs(s[0]-s[1])});
- const breakDiff=Math.abs(best[0]-best[1])*10, framePay=wins[0]===wins[1]?0:50, scorePay=scoreDiff;
+ const breakDiff=Math.abs(best[0]-best[1])*10, framePay=wins[0]===wins[1]?0:50;
  // Positive net means Player 1 receives; negative means Player 2 receives.
  const p1Break=best[0]>best[1]?breakDiff:best[1]>best[0]?-breakDiff:0;
  const p1Frames=wins[0]>wins[1]?framePay:wins[1]>wins[0]?-framePay:0;
  let p1Score=0;scores.forEach(s=>{p1Score+=s[0]>s[1]?Math.abs(s[0]-s[1]):s[1]>s[0]?-Math.abs(s[0]-s[1]):0});
+ const scorePay=Math.abs(p1Score);
  const net=p1Break+p1Frames+p1Score;
  return {fs,best,wins,breakDiff,framePay,scorePay,net,p1Break,p1Frames,p1Score};
 }
@@ -158,6 +164,7 @@ function render(){
  $("breakMoney").textContent=money(c.breakDiff);
  $("frameMoney").textContent=money(c.framePay);
  $("scoreMoney").textContent=money(c.scorePay);
+ $("scoreMoneyLabel").textContent=c.p1Score===0?"Net frame-score payment (level)": "Net frame-score payment: "+(c.p1Score>0?n1:n2)+" receives";
  $("totalMoney").textContent=money(c.net);
  $("settlement").textContent=c.net===0?"Currently level.":(c.net>0?n1+" receives "+money(c.net):n2+" receives "+money(c.net))+" from "+(c.net>0?n2:n1);
  const list=$("framesList");list.innerHTML="";
@@ -165,8 +172,13 @@ function render(){
  c.fs.forEach((f,i)=>{
   const row=document.createElement("div");row.className="frame";
   const a=document.createElement("div"),b=document.createElement("div");
-  a.innerHTML="<small>"+escapeHtml(n1)+" • score / break</small><b>"+Number(f.s1||0)+" / "+Number(f.b1||0)+"</b>";
-  b.innerHTML="<small>"+escapeHtml(n2)+" • score / break</small><b>"+Number(f.s2||0)+" / "+Number(f.b2||0)+"</b>";
+  a.className="frame-player";b.className="frame-player";
+  const s1=Number(f.s1||0),s2=Number(f.s2||0);
+  a.innerHTML="<small>"+escapeHtml(n1)+" • score / break</small><b>"+s1+" / "+Number(f.b1||0)+"</b>";
+  b.innerHTML="<small>"+escapeHtml(n2)+" • score / break</small><b>"+s2+" / "+Number(f.b2||0)+"</b>";
+  if(s1>s2){a.classList.add("frame-winner");a.insertAdjacentHTML("beforeend","<br><em class='winner-tag'>FRAME WINNER</em>");}
+  else if(s2>s1){b.classList.add("frame-winner");b.insertAdjacentHTML("beforeend","<br><em class='winner-tag'>FRAME WINNER</em>");}
+  else {a.insertAdjacentHTML("beforeend","<br><em class='tie-tag'>FRAME TIED</em>");b.insertAdjacentHTML("beforeend","<br><em class='tie-tag'>FRAME TIED</em>");}
   const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="6px";
   const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.onclick=()=>editFrame(f);
   const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=()=>deleteFrame(f.id);
