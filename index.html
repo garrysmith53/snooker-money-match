@@ -88,8 +88,8 @@ button.secondary{background:#285a43;color:var(--cream);border:1px solid #62866e}
 <div class="panel">
 <h2>Money calculation</h2>
 <div class="grid">
-<div class="stat"><strong id="breakMoney">£0.00</strong><span>Best-break difference (10p per point)</span></div>
-<div class="stat"><strong id="frameMoney">£0.00</strong><span>Most frames (50p)</span></div>
+<div class="stat"><strong id="breakMoney">£0.00</strong><span id="breakMoneyLabel">Best-break difference (10p per point)</span></div>
+<div class="stat"><strong id="frameMoney">£0.00</strong><span id="frameMoneyLabel">Most frames (50p)</span></div>
 <div class="stat"><strong id="scoreMoney">£0.00</strong><span id="scoreMoneyLabel">Net frame-score payment (1p per point)</span></div>
 <div class="stat"><strong id="totalMoney">£0.00</strong><span>Net amount</span></div>
 </div>
@@ -162,9 +162,17 @@ function render(){
  $("frames1").textContent=c.wins[0];$("frames2").textContent=c.wins[1];
  $("best1").textContent=c.best[0];$("best2").textContent=c.best[1];
  $("breakMoney").textContent=money(c.breakDiff);
+ $("breakMoneyLabel").textContent=c.p1Break===0
+  ?"Best-break difference (10p per point): no winner"
+  :"Best-break difference: "+(c.p1Break>0?n1:n2)+" receives "+money(c.breakDiff);
  $("frameMoney").textContent=money(c.framePay);
+ $("frameMoneyLabel").textContent=c.p1Frames===0
+  ?"Most frames (50p): no winner"
+  :"Most frames: "+(c.p1Frames>0?n1:n2)+" receives "+money(c.framePay);
  $("scoreMoney").textContent=money(c.scorePay);
- $("scoreMoneyLabel").textContent=c.p1Score===0?"Net frame-score payment (level)": "Net frame-score payment: "+(c.p1Score>0?n1:n2)+" receives";
+ $("scoreMoneyLabel").textContent=c.p1Score===0
+  ?"Net frame-score payment (level): no winner"
+  :"Net frame-score payment: "+(c.p1Score>0?n1:n2)+" receives "+money(c.scorePay);
  $("totalMoney").textContent=money(c.net);
  $("settlement").textContent=c.net===0?"Currently level.":(c.net>0?n1+" receives "+money(c.net):n2+" receives "+money(c.net))+" from "+(c.net>0?n2:n1);
  const list=$("framesList");list.innerHTML="";
