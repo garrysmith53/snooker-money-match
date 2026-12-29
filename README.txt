@@ -1,30 +1,19 @@
-SNooker Money Match – update files
+Snooker Money Match – frame detail update
 
-Included:
-- index.html: updated app
-- manifest.webmanifest: installable app settings
-- sw.js: updated service worker cache
-- icon-192.png and icon-512.png: red snooker-ball app icons
+Changes:
+- Tap a completed match in Match history to expand it and see every frame's scores and breaks.
+- Best breaks are entered for each player on every frame.
+- The match best-break totals are calculated automatically from the frame entries.
+- Edit a frame to update either score or either player's break.
+- Frame break information is included in copied match summaries.
+- Existing pairing, live sync, new-match/history, Firebase project and security rules remain unchanged.
 
-WHAT CHANGES
-- Default names are Player 1 and Player 2; both remain editable.
-- Pair the two phones once. Each phone remembers its pairing in that browser.
-- Either phone can finish the current match and start a new one for both players.
-- Completed matches are kept in Match history.
-- Red snooker ball replaces the pool-ball icon.
+Update GitHub:
+1. Extract this ZIP.
+2. In the repository choose Add file > Upload files.
+3. Replace index.html and sw.js only.
+4. Commit to main and wait for GitHub Pages deployment.
+5. Refresh the app on both phones.
 
-HOW TO UPDATE GITHUB
-1. Download and unzip this update.
-2. Open https://github.com/garrysmith53/snooker-money-match
-3. Choose Add file > Upload files.
-4. Upload and replace: index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png.
-5. Commit the changes to the main branch.
-6. Wait for GitHub Pages to finish deploying, then reload the app on both phones.
-
-IMPORTANT
-- Do NOT replace database.rules.json or the .github/workflows/pages.yml file.
-- The existing Firebase project and published database rules are retained.
-- Pair the phones once: one phone selects “Set up a shared match”; the other enters the displayed pairing code.
-- Keep the pairing code private. Anyone with it can join and edit the shared match.
-- Pairing is saved in each phone's browser storage. Clearing site data or changing browser/device may require pairing again.
-- This version starts a new shared match room. It does not automatically import scores from an older room/version, so retain any old scores you need.
+Do not replace database.rules.json or .github/workflows/pages.yml.
+Older matches created before per-frame break entry will continue to show their saved match best-break totals; their historic per-frame breaks were not recorded and cannot be reconstructed.

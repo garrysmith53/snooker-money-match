@@ -57,10 +57,6 @@ button.secondary{background:#285a43;color:var(--cream);border:1px solid #62866e}
 <div><label for="player2">Player 2</label><input id="player2" maxlength="24" value="Player 2"></div>
 </div>
 <div class="grid" style="margin-top:14px">
-<div><label for="break1" id="breakLabel1">Player 1 best break</label><input id="break1" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
-<div><label for="break2" id="breakLabel2">Player 2 best break</label><input id="break2" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
-</div>
-<div class="grid" style="margin-top:14px">
 <div class="stat"><strong id="frames1">0</strong><span id="framesLabel1">Player 1 frames</span></div>
 <div class="stat"><strong id="frames2">0</strong><span id="framesLabel2">Player 2 frames</span></div>
 <div class="stat"><strong id="best1">0</strong><span id="bestLabel1">Player 1 best break</span></div>
@@ -71,11 +67,13 @@ button.secondary{background:#285a43;color:var(--cream);border:1px solid #62866e}
 <div class="panel">
 <h2>Add a frame</h2>
 <div class="grid">
-<div><label for="score1" id="scoreLabel1">Player 1 score</label><input id="score1" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
-<div><label for="score2" id="scoreLabel2">Player 2 score</label><input id="score2" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
+<div><label for="score1" id="scoreLabel1">Player 1 frame score</label><input id="score1" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
+<div><label for="score2" id="scoreLabel2">Player 2 frame score</label><input id="score2" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
+<div><label for="frameBreak1" id="frameBreakLabel1">Player 1 break</label><input id="frameBreak1" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
+<div><label for="frameBreak2" id="frameBreakLabel2">Player 2 break</label><input id="frameBreak2" type="number" min="0" max="147" inputmode="numeric" placeholder="0"></div>
 </div>
 <div class="actions"><button id="addFrameBtn">Add frame</button></div>
-<p class="note">Enter both players’ points for the frame. You can edit or delete any frame afterwards.</p>
+<p class="note">Enter both frame scores and each player’s highest break in that frame. Breaks are used to calculate the match best breaks. You can edit or delete any frame afterwards.</p>
 </div>
 
 <div class="panel">
@@ -134,7 +132,10 @@ function frameArray(){return Object.entries(matchData?.frames||{}).map(([id,f])=
 function calc(){
  const fs=frameArray(), p1=names()[0],p2=names()[1];
  const scores=fs.map(f=>[Number(f.s1)||0,Number(f.s2)||0]);
- const best=[Number(matchData?.bestBreaks?.[0])||0,Number(matchData?.bestBreaks?.[1])||0];
+ const hasFrameBreaks=fs.some(f=>f.b1!==undefined||f.b2!==undefined);
+ const best=hasFrameBreaks
+  ? [0,1].map(i=>fs.reduce((m,f)=>Math.max(m,Number(i===0?f.b1:f.b2)||0),0))
+  : [Number(matchData?.bestBreaks?.[0])||0,Number(matchData?.bestBreaks?.[1])||0];
  const wins=[0,0];let scoreDiff=0;
  scores.forEach(s=>{if(s[0]>s[1])wins[0]++;else if(s[1]>s[0])wins[1]++;scoreDiff+=Math.abs(s[0]-s[1])});
  const breakDiff=Math.abs(best[0]-best[1])*10, framePay=wins[0]===wins[1]?0:50, scorePay=scoreDiff;
@@ -149,8 +150,6 @@ function render(){
  if(!matchData)return;
  const [n1,n2]=names(),c=calc();
  $("player1").value=n1;$("player2").value=n2;
- $("break1").value=Number(matchData.bestBreaks?.[0])||0;$("break2").value=Number(matchData.bestBreaks?.[1])||0;
- $("breakLabel1").textContent=n1+" best break";$("breakLabel2").textContent=n2+" best break";
  $("framesLabel1").textContent=n1+" frames";$("framesLabel2").textContent=n2+" frames";
  $("bestLabel1").textContent=n1+" best break";$("bestLabel2").textContent=n2+" best break";
  $("scoreLabel1").textContent=n1+" score";$("scoreLabel2").textContent=n2+" score";
@@ -166,8 +165,8 @@ function render(){
  c.fs.forEach((f,i)=>{
   const row=document.createElement("div");row.className="frame";
   const a=document.createElement("div"),b=document.createElement("div");
-  a.innerHTML="<small>"+escapeHtml(n1)+"</small><b>"+Number(f.s1||0)+"</b>";
-  b.innerHTML="<small>"+escapeHtml(n2)+"</small><b>"+Number(f.s2||0)+"</b>";
+  a.innerHTML="<small>"+escapeHtml(n1)+" • score / break</small><b>"+Number(f.s1||0)+" / "+Number(f.b1||0)+"</b>";
+  b.innerHTML="<small>"+escapeHtml(n2)+" • score / break</small><b>"+Number(f.s2||0)+" / "+Number(f.b2||0)+"</b>";
   const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="6px";
   const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";edit.onclick=()=>editFrame(f);
   const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=()=>deleteFrame(f.id);
@@ -185,7 +184,24 @@ function renderHistory(){
   const scores=Object.values(m.frames||{}),p=m.players||["Player 1","Player 2"];
   const w=[0,0];scores.forEach(f=>{if(+f.s1>+f.s2)w[0]++;else if(+f.s2>+f.s1)w[1]++});
   const date=m.finishedAt?new Date(m.finishedAt).toLocaleString():"Previous match";
-  d.innerHTML="<b>"+escapeHtml(p[0]||"Player 1")+" "+w[0]+" – "+w[1]+" "+escapeHtml(p[1]||"Player 2")+"</b><br><small class='note'>"+escapeHtml(date)+" • "+scores.length+" frames</small>";
+  const summary=document.createElement("details");
+  const heading=document.createElement("summary");
+  heading.style.cursor="pointer";heading.style.color="var(--gold)";heading.style.fontWeight="700";
+  heading.textContent=(p[0]||"Player 1")+" "+w[0]+" – "+w[1]+" "+(p[1]||"Player 2")+"  •  "+date;
+  const detail=document.createElement("div");detail.style.padding="9px 0 2px";
+  const best=m.bestBreaks||[
+   scores.reduce((v,f)=>Math.max(v,Number(f.b1)||0),0),
+   scores.reduce((v,f)=>Math.max(v,Number(f.b2)||0),0)
+  ];
+  const bestLine=document.createElement("p");bestLine.className="note";
+  bestLine.textContent="Best breaks: "+(best[0]||0)+" – "+(best[1]||0);detail.append(bestLine);
+  scores.forEach((f,idx)=>{
+   const line=document.createElement("div");line.className="history-item";
+   line.style.padding="7px 0";
+   line.textContent="Frame "+(idx+1)+": "+(p[0]||"Player 1")+" "+(Number(f.s1)||0)+" (break "+(Number(f.b1)||0)+")  –  "+(p[1]||"Player 2")+" "+(Number(f.s2)||0)+" (break "+(Number(f.b2)||0)+")";
+   detail.append(line);
+  });
+  summary.append(heading,detail);d.append(summary);
   el.append(d);
  });
 }
@@ -237,14 +253,24 @@ async function joinRoom(){
 }
 async function addFrame(){
  const s1=Number($("score1").value),s2=Number($("score2").value);
- if($("score1").value===""||$("score2").value===""||!Number.isInteger(s1)||!Number.isInteger(s2)||s1<0||s2<0||s1>147||s2>147){toast("Enter two scores from 0 to 147.");return}
- try{await set(push(ref(db,`matches/${pairing.mid}/matchData/frames`)),{s1,s2,createdAt:Date.now()});$("score1").value="";$("score2").value=""}catch(e){toast(e.message)}
+ const b1=$("frameBreak1").value===""?0:Number($("frameBreak1").value);
+ const b2=$("frameBreak2").value===""?0:Number($("frameBreak2").value);
+ const valid=(v)=>Number.isInteger(v)&&v>=0&&v<=147;
+ if($("score1").value===""||$("score2").value===""||![s1,s2,b1,b2].every(valid)){toast("Enter frame scores and breaks as whole numbers from 0 to 147.");return}
+ try{
+  await set(push(ref(db,`matches/${pairing.mid}/matchData/frames`)),{s1,s2,b1,b2,createdAt:Date.now()});
+  ["score1","score2","frameBreak1","frameBreak2"].forEach(id=>$(id).value="");
+ }catch(e){toast(e.message)}
 }
 async function editFrame(f){
- const a=prompt("Enter "+names()[0]+"'s updated score:",f.s1);if(a===null)return;
- const b=prompt("Enter "+names()[1]+"'s updated score:",f.s2);if(b===null)return;
- const s1=Number(a),s2=Number(b);if(!Number.isInteger(s1)||!Number.isInteger(s2)||s1<0||s2<0||s1>147||s2>147){toast("Scores must be whole numbers from 0 to 147.");return}
- await update(ref(db,`matches/${pairing.mid}/matchData/frames/${f.id}`),{s1,s2});
+ const a=prompt("Enter "+names()[0]+"'s frame score:",f.s1);if(a===null)return;
+ const b=prompt("Enter "+names()[1]+"'s frame score:",f.s2);if(b===null)return;
+ const ba=prompt("Enter "+names()[0]+"'s break for this frame:",f.b1||0);if(ba===null)return;
+ const bb=prompt("Enter "+names()[1]+"'s break for this frame:",f.b2||0);if(bb===null)return;
+ const vals=[a,b,ba,bb].map(Number);
+ if(vals.some(v=>!Number.isInteger(v)||v<0||v>147)){toast("Scores and breaks must be whole numbers from 0 to 147.");return}
+ const [s1,s2,b1,b2]=vals;
+ await update(ref(db,`matches/${pairing.mid}/matchData/frames/${f.id}`),{s1,s2,b1,b2});
 }
 async function deleteFrame(id){if(confirm("Delete this frame?"))await set(ref(db,`matches/${pairing.mid}/matchData/frames/${id}`),null)}
 async function saveNames(){
@@ -263,7 +289,12 @@ async function newMatch(){
    const frames=current.frames||{};
    if(Object.keys(frames).length){
     current.history=current.history||{};
-    current.history[historyKey]={players:current.players||["Player 1","Player 2"],bestBreaks:current.bestBreaks||[0,0],frames,finishedAt:Date.now()};
+    const frameList=Object.values(frames);
+    const bestBreaks=[
+     frameList.reduce((v,f)=>Math.max(v,Number(f.b1)||0),0),
+     frameList.reduce((v,f)=>Math.max(v,Number(f.b2)||0),0)
+    ];
+    current.history[historyKey]={players:current.players||["Player 1","Player 2"],bestBreaks,frames,finishedAt:Date.now()};
    }
    current.frames={};current.bestBreaks=[0,0];current.createdAt=Date.now();
    return current;
@@ -276,7 +307,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast("Cop
 function exportSummary(){
  const c=calc(),[a,b]=names();
  const lines=[`Snooker Money Match`,`${a} vs ${b}`,`Frames: ${c.wins[0]} - ${c.wins[1]}`,`Best breaks: ${c.best[0]} - ${c.best[1]}`,`Net: ${c.net===0?"Level":c.net>0?`${a} receives ${money(c.net)}`:`${b} receives ${money(c.net)}`}`];
- c.fs.forEach((f,i)=>lines.push(`Frame ${i+1}: ${f.s1} - ${f.s2}`));copyText(lines.join("\n"));
+ c.fs.forEach((f,i)=>lines.push(`Frame ${i+1}: ${f.s1} (break ${f.b1||0}) - ${f.s2} (break ${f.b2||0})`));copyText(lines.join("\n"));
 }
 $("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("addFrameBtn").onclick=addFrame;
 $("newMatchBtn").onclick=newMatch;$("exportBtn").onclick=exportSummary;
@@ -284,12 +315,6 @@ $("shareBtn").onclick=()=>$("pairCodeArea").classList.toggle("hidden");
 $("copyCodeBtn").onclick=()=>copyText($("pairCode").textContent);
 $("unpairBtn").onclick=()=>{if(confirm("Unpair this phone? The other phone and match history will not be affected.")){localStorage.removeItem(STORAGE_KEY);if(unsubscribe)unsubscribe();location.reload()}};
 $("player1").addEventListener("change",saveNames);$("player2").addEventListener("change",saveNames);
-async function saveBreaks(){
- const vals=[$("break1").value,$("break2").value].map(v=>v===""?0:Number(v));
- if(vals.some(v=>!Number.isInteger(v)||v<0||v>147)){toast("Best breaks must be whole numbers from 0 to 147.");render();return}
- try{await update(ref(db,`matches/${pairing.mid}/matchData`),{bestBreaks:vals})}catch(e){toast("Could not save best breaks: "+e.message)}
-}
-$("break1").addEventListener("change",saveBreaks);$("break2").addEventListener("change",saveBreaks);
 try{await signInAnonymously(auth);uid=auth.currentUser.uid;await connectSaved()}catch(e){$("connectStatus").textContent="Firebase sign-in failed: "+e.message}
 </script>
 </body></html>
