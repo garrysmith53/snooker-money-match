@@ -222,50 +222,61 @@ function renderHistory(){
   const date=m.finishedAt?new Date(m.finishedAt).toLocaleString():"Previous match";
   const summary=document.createElement("details");
   const heading=document.createElement("summary");
-  heading.style.cursor="pointer";heading.style.fontWeight="700";
+  heading.style.cursor="pointer";heading.style.fontWeight="700";heading.style.padding="5px 0";
   const winner=w[0]>w[1]?p1:w[1]>w[0]?p2:null;
   heading.style.color=winner?"var(--gold)":"var(--cream)";
   heading.textContent=p1+" "+w[0]+" – "+w[1]+" "+p2+"  •  "+date;
   const detail=document.createElement("div");detail.style.padding="9px 0 2px";
-  const outcome=document.createElement("p");outcome.style.margin="3px 0 10px";
+  const outcome=document.createElement("p");outcome.style.margin="3px 0 12px";
   outcome.innerHTML=winner?"<strong style='color:var(--gold)'>MATCH WINNER: "+escapeHtml(winner)+"</strong>":"<strong style='color:var(--muted)'>MATCH TIED</strong>";
   detail.append(outcome);
   const best=m.bestBreaks||[
    scores.reduce((v,f)=>Math.max(v,Number(f.b1)||0),0),
    scores.reduce((v,f)=>Math.max(v,Number(f.b2)||0),0)
   ];
-  const bestLine=document.createElement("p");bestLine.className="note";
-  bestLine.textContent="Best breaks: "+(best[0]||0)+" – "+(best[1]||0);detail.append(bestLine);
-  scores.forEach((f,idx)=>{
-   const line=document.createElement("div");line.className="history-item";
-   line.style.padding="8px";line.style.borderRadius="7px";
-   const a=Number(f.s1)||0,b=Number(f.s2)||0;
-   const frameWinner=a>b?p1:b>a?p2:null;
-   if(frameWinner){line.style.background="#285a43";line.style.borderLeft="3px solid var(--gold)"}
-   else{line.style.background="#263f34";line.style.borderLeft="3px solid #718078"}
-   line.textContent="Frame "+(idx+1)+": "+p1+" "+a+" (break "+(Number(f.b1)||0)+") – "+p2+" "+b+" (break "+(Number(f.b2)||0)+")"+(frameWinner?" • WINNER: "+frameWinner:" • TIED");
-   detail.append(line);
-  });
   const b1=Number(best[0])||0,b2=Number(best[1])||0;
+  const framesPanel=document.createElement("div");framesPanel.className="panel";
+  const framesTitle=document.createElement("h2");framesTitle.textContent="Frames";framesPanel.append(framesTitle);
+  const bestLine=document.createElement("p");bestLine.className="note";bestLine.textContent="Best breaks: "+p1+" "+b1+" • "+p2+" "+b2;framesPanel.append(bestLine);
+  if(!scores.length){const empty=document.createElement("p");empty.className="note";empty.textContent="No frames recorded.";framesPanel.append(empty)}
+  scores.forEach((f,idx)=>{
+   const row=document.createElement("div");row.className="frame";
+   const a=document.createElement("div"),b=document.createElement("div");a.className="frame-player";b.className="frame-player";
+   const s1=Number(f.s1)||0,s2=Number(f.s2)||0,br1=Number(f.b1)||0,br2=Number(f.b2)||0;
+   a.innerHTML="<small>"+escapeHtml(p1)+" • score / break</small><b>"+s1+" / "+br1+"</b>";
+   b.innerHTML="<small>"+escapeHtml(p2)+" • score / break</small><b>"+s2+" / "+br2+"</b>";
+   if(s1>s2){a.classList.add("frame-winner");a.insertAdjacentHTML("beforeend","<br><em class='winner-tag'>FRAME WINNER</em>")}
+   else if(s2>s1){b.classList.add("frame-winner");b.insertAdjacentHTML("beforeend","<br><em class='winner-tag'>FRAME WINNER</em>")}
+   else{a.insertAdjacentHTML("beforeend","<br><em class='tie-tag'>FRAME TIED</em>");b.insertAdjacentHTML("beforeend","<br><em class='tie-tag'>FRAME TIED</em>")}
+   const number=document.createElement("div");number.className="note";number.style.textAlign="center";number.textContent="Frame "+(idx+1);
+   row.append(a,b,number);framesPanel.append(row);
+  });
+  detail.append(framesPanel);
   const p1Break=b1>b2?(b1-b2)*10:b2>b1?-(b2-b1)*10:0;
   const p1Frames=w[0]>w[1]?50:w[1]>w[0]?-50:0;
   const net=p1Break+p1Frames+p1Score;
-  const calcBox=document.createElement("div");calcBox.className="stat";calcBox.style.marginTop="12px";calcBox.style.textAlign="left";
-  const calcTitle=document.createElement("h3");calcTitle.textContent="Money calculation";calcBox.append(calcTitle);
-  [
-   paymentDescription("Best-break difference (10p per point)",p1Break,p1,p2),
-   paymentDescription("Most frames (50p)",p1Frames,p1,p2),
-   paymentDescription("Frame-score differences (1p per point)",p1Score,p1,p2),
-   paymentDescription("TOTAL",net,p1,p2)
-  ].forEach((txt,idx)=>{
-   const line=document.createElement("div");line.style.padding="4px 0";line.textContent=txt;
-   if(idx===3){line.style.marginTop="5px";line.style.borderTop="1px solid var(--line)";line.style.fontWeight="800";line.style.color="var(--gold)"}
-   calcBox.append(line);
+  const calcPanel=document.createElement("div");calcPanel.className="panel";
+  const calcTitle=document.createElement("h2");calcTitle.textContent="Money calculation";calcPanel.append(calcTitle);
+  const grid=document.createElement("div");grid.className="grid";
+  const cells=[
+   [Math.abs(p1Break),p1Break===0?"Best-break difference: no winner":"Best-break difference: "+(p1Break>0?p1:p2)+" receives "+money(Math.abs(p1Break))],
+   [Math.abs(p1Frames),p1Frames===0?"Most frames: no winner":"Most frames: "+(p1Frames>0?p1:p2)+" receives "+money(Math.abs(p1Frames))],
+   [Math.abs(p1Score),p1Score===0?"Net frame-score payment: no winner":"Net frame-score: "+(p1Score>0?p1:p2)+" receives "+money(Math.abs(p1Score))],
+   [Math.abs(net),"Net amount"]
+  ];
+  cells.forEach((cell,idx)=>{
+   const stat=document.createElement("div");stat.className="stat";
+   const value=document.createElement("strong");value.textContent=money(cell[0]);
+   const label=document.createElement("span");label.textContent=cell[1];
+   if(idx===3){label.textContent="Net amount";value.style.color="var(--gold)"}
+   stat.append(value,label);grid.append(stat);
   });
-  detail.append(calcBox);
-  const deleteBtn=document.createElement("button");deleteBtn.className="danger";deleteBtn.style.marginTop="12px";deleteBtn.textContent="Delete this match";
-  deleteBtn.onclick=()=>deleteHistoryMatch(m.id);
-  detail.append(deleteBtn);
+  calcPanel.append(grid);
+  const settlement=document.createElement("p");settlement.style.cssText="text-align:center;font-weight:700;color:var(--gold);margin-bottom:0";
+  settlement.textContent=net===0?"No payment due — the match is level.":(net>0?p1:p2)+" receives "+money(Math.abs(net))+" from "+(net>0?p2:p1);
+  calcPanel.append(settlement);detail.append(calcPanel);
+  const deleteBtn=document.createElement("button");deleteBtn.className="danger";deleteBtn.style.marginTop="4px";deleteBtn.textContent="Delete this match";
+  deleteBtn.onclick=()=>deleteHistoryMatch(m.id);detail.append(deleteBtn);
   summary.append(heading,detail);d.append(summary);el.append(d);
  });
 }
